@@ -1,6 +1,6 @@
 'use strict';
 {
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const API = 'https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/';
 const AUTH = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
 const $ = id => document.getElementById(id);
@@ -507,6 +507,14 @@ if ('serviceWorker' in navigator) {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
 }
+
+/* ---------- 標題列時鐘 ---------- */
+function tick() {
+  const d = new Date();
+  $('clockDate').textContent = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}（${WD[d.getDay()]}）`;
+  $('clockTime').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+tick(); setInterval(tick, 1000);
 
 /* ---------- 啟動 ---------- */
 (async () => {

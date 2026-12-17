@@ -15,7 +15,10 @@
 <body data-view="search">
 <header class="top">
   <h1>台鐵時刻表</h1>
-  <button id="installBtn" class="pill-btn" hidden>安裝到桌面</button>
+  <div class="top-right">
+    <button id="installBtn" class="pill-btn" hidden>安裝到桌面</button>
+    <div class="clock" aria-live="off"><span id="clockDate"></span><b id="clockTime"></b></div>
+  </div>
 </header>
 
 <div id="updateBar" class="update" hidden>

@@ -25,6 +25,10 @@ a{color:var(--accent)}
 
 .top{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 52px;display:flex;align-items:center;justify-content:space-between}
 .top h1{margin:0;font-size:22px}
+.top-right{display:flex;align-items:center;gap:12px}
+.clock{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-variant-numeric:tabular-nums}
+.clock span{font-size:13px;opacity:.85}
+.clock b{font-size:22px;letter-spacing:.5px}
 .pill-btn{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:8px 14px;min-height:40px}
 .update{position:sticky;top:0;z-index:5;background:#ffd76a;color:#2a2000;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .update button{border:0;background:#2a2000;color:#fff;border-radius:8px;padding:8px 12px}
