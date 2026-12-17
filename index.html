@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>台鐵時刻表</title>
+<meta name="description" content="台鐵站到站時刻查詢，含車種篩選、常用路線、即時誤點與離線查看。">
+<meta name="theme-color" content="#0b4ea2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1a33" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="search">
+<header class="top">
+  <h1>台鐵時刻表</h1>
+  <button id="installBtn" class="pill-btn" hidden>安裝到桌面</button>
+</header>
+
+<div id="updateBar" class="update" hidden>
+  有新版本可以使用 <button id="updateBtn">立即更新</button>
+</div>
+
+<main>
+  <!-- 查詢 -->
+  <section id="view-search" class="view">
+    <form id="searchForm" class="search-card" autocomplete="off">
+      <div class="od">
+        <button type="button" class="station" id="fromBtn" data-role="from">
+          <small>出發</small><span id="fromName">選擇車站</span>
+        </button>
+        <button type="button" class="round" id="swapBtn" aria-label="起訖站對調">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg>
+        </button>
+        <button type="button" class="station end" id="toBtn" data-role="to">
+          <small>抵達</small><span id="toName">選擇車站</span>
+        </button>
+      </div>
+      <div class="when">
+        <label><span>日期</span><input type="date" id="dateIn" required></label>
+        <label><span>出發時間</span><input type="time" id="timeIn" required></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="round fav-toggle" id="favBtn" aria-label="加入常用路線" aria-pressed="false" data-feature="fav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>
+        </button>
+        <button type="submit" class="primary" id="searchBtn">查詢班次</button>
+      </div>
+    </form>
+
+    <div id="quickFavs" class="quick" data-feature="fav"></div>
+    <div id="filters" class="chips" data-feature="filter" role="group" aria-label="車種篩選"></div>
+    <div id="status" class="status" role="status"></div>
+    <ol id="results" class="results"></ol>
+    <button id="earlierBtn" class="ghost" hidden>顯示更早的班次</button>
+  </section>
+
+  <!-- 常用路線 -->
+  <section id="view-fav" class="view" hidden>
+    <h2>常用路線</h2>
+    <p class="hint">在查詢頁按星號就能把路線存起來。點一下路線直接查今天的班次。</p>
+    <ul id="favList" class="fav-list"></ul>
+  </section>
+
+  <!-- 設定 -->
+  <section id="view-settings" class="view" hidden>
+    <h2>TDX 金鑰</h2>
+    <p class="hint">時刻與誤點資料來自交通部 TDX。到 <a href="https://tdx.transportdata.tw/" target="_blank" rel="noopener">tdx.transportdata.tw</a> 免費註冊，登入後在會員中心的 API 金鑰頁面可以看到 Client Id 和 Client Secret。金鑰只存在這支手機裡。</p>
+    <form id="keyForm" class="panel">
+      <label class="field"><span>Client Id</span><input id="cidIn" autocomplete="off" spellcheck="false"></label>
+      <label class="field"><span>Client Secret</span><input id="csecIn" type="password" autocomplete="off" spellcheck="false"></label>
+      <div class="row">
+        <button type="submit" class="primary">儲存並測試</button>
+        <button type="button" class="ghost" id="clearKeyBtn">清除</button>
+      </div>
+      <p id="keyMsg" class="msg" role="status"></p>
+    </form>
+
+    <h2>功能開關</h2>
+    <p class="hint">用不到的功能關掉，畫面就不會出現。</p>
+    <div id="featureList" class="panel toggles"></div>
+
+    <h2>資料</h2>
+    <div class="panel">
+      <p class="hint" id="cacheInfo"></p>
+      <div class="row">
+        <button type="button" class="ghost" id="refreshStationsBtn">重新下載車站清單</button>
+        <button type="button" class="ghost" id="clearCacheBtn">清除離線資料</button>
+      </div>
+    </div>
+    <p class="hint small">版本 <span id="ver"></span>。資料來源：交通部 TDX 運輸資料流通服務。</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="主選單">
+  <button data-view="search" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg>查詢</button>
+  <button data-view="fav" data-feature="fav">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>常用路線</button>
+  <button data-view="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>設定</button>
+</nav>
+
+<!-- 選車站 -->
+<dialog id="stationDlg" class="sheet">
+  <div class="sheet-head">
+    <h2 id="stationDlgTitle">選擇車站</h2>
+    <button class="round" data-close aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <input id="stationSearch" type="search" placeholder="輸入站名，例如 新竹" aria-label="搜尋車站">
+  <div id="recentStations" class="chips"></div>
+  <div id="stationList" class="station-list"></div>
+</dialog>
+
+<!-- 停靠站 -->
+<dialog id="stopsDlg" class="sheet">
+  <div class="sheet-head">
+    <h2 id="stopsTitle">停靠站</h2>
+    <button class="round" data-close aria-label="關閉"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p id="stopsSub" class="hint"></p>
+  <ol id="stopsList" class="stops"></ol>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
