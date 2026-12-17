@@ -1,5 +1,5 @@
 // 版號改了，手機就會提示「有新版本」
-const VERSION = 'tra-timetable-v1.0.0';
+const VERSION = 'tra-timetable-v1.0.1';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 

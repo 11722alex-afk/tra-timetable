@@ -1,6 +1,6 @@
 'use strict';
 {
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const API = 'https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/';
 const AUTH = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
 const $ = id => document.getElementById(id);
@@ -61,6 +61,14 @@ const CATS = [['all', '全部'], ['tze', '自強'], ['chu', '莒光'], ['fast', 
 /* ---------- TDX ---------- */
 class ApiError extends Error { constructor(msg, code) { super(msg); this.code = code; } }
 
+async function errText(r) {
+  try {
+    const t = await r.text();
+    try { const j = JSON.parse(t); return String(j.error_description || j.error || j.Message || j.message || t).slice(0, 200); }
+    catch { return t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200); }
+  } catch { return ''; }
+}
+
 async function getToken(force) {
   const key = store.get('key');
   if (!key || !key.id || !key.secret) throw new ApiError('還沒設定 TDX 金鑰，請到「設定」貼上 Client Id 與 Secret。', 'nokey');
@@ -70,7 +78,10 @@ async function getToken(force) {
   let r;
   try { r = await fetch(AUTH, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body }); }
   catch { throw new ApiError('連不上 TDX，請檢查網路。', 'net'); }
-  if (!r.ok) throw new ApiError(r.status === 400 || r.status === 401 ? 'TDX 金鑰不正確，請到「設定」檢查。' : `TDX 驗證失敗（${r.status}）。`, 'auth');
+  if (!r.ok) {
+    const why = await errText(r);
+    throw new ApiError((r.status === 400 || r.status === 401 ? 'TDX 金鑰不正確，請到「設定」檢查 Client Id 和 Secret 是否完整。' : `TDX 驗證失敗（${r.status}）。`) + (why ? `\nTDX 說明：${why}` : ''), 'auth');
+  }
   const j = await r.json();
   store.set('token', { v: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 });
   return j.access_token;
@@ -80,12 +91,12 @@ async function api(path, params = {}, retried) {
   const tok = await getToken(retried);
   const q = new URLSearchParams({ $format: 'JSON', ...params });
   let r;
-  try { r = await fetch(API + path + '?' + q, { headers: { authorization: 'Bearer ' + tok, 'accept-encoding': 'gzip' } }); }
+  try { r = await fetch(API + path + '?' + q, { headers: { authorization: 'Bearer ' + tok } }); }
   catch { throw new ApiError('連不上 TDX，請檢查網路。', 'net'); }
   if (r.status === 401 && !retried) return api(path, params, true);
   if (r.status === 429) throw new ApiError('查詢太頻繁，TDX 暫時擋下，請稍後再試。', 'rate');
   if (r.status === 404) return null;
-  if (!r.ok) throw new ApiError(`TDX 回應錯誤（${r.status}）。`, 'http');
+  if (!r.ok) { const why = await errText(r); throw new ApiError(`TDX 回應錯誤（${r.status}，${path.split('/')[0]}）。` + (why ? `\nTDX 說明：${why}` : ''), 'http'); }
   return r.json();
 }
 
@@ -112,7 +123,7 @@ async function loadStations(force) {
   const c = cacheGet('stations', force ? 0 : 30 * 864e5);
   if (c) { setStations(c.data); return; }
   try {
-    const j = await api('Station', { $select: 'StationID,StationName,LocationCity,StationClass' });
+    const j = await api('Station');
     const list = (j && (j.Stations || j)) || [];
     const data = list.map(s => ({ id: String(s.StationID), name: s.StationName?.Zh_tw || '', city: s.LocationCity || '其他', cls: Number(s.StationClass ?? 9) }))
       .filter(s => s.id && s.name);
@@ -200,7 +211,7 @@ async function searchOD(o, d, date) {
 let liveCache = { t: 0, map: null };
 async function liveDelays() {
   if (liveCache.map && Date.now() - liveCache.t < 60000) return liveCache.map;
-  const j = await api('TrainLiveBoard', { $select: 'TrainNo,DelayTime,StationID,TrainStationStatus' });
+  const j = await api('TrainLiveBoard');
   const list = (j && (j.TrainLiveBoards || j)) || [];
   const map = {};
   for (const x of list) map[String(x.TrainNo)] = { delay: Number(x.DelayTime) || 0, at: String(x.StationID ?? '') };
